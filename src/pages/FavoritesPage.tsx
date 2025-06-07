@@ -10,7 +10,7 @@ import useEmblaCarousel from "embla-carousel-react";
 
 const FavoritesPage = () => {
   const { t } = useLanguage();
-  const { items: favorites } = useFavorites();
+  const { favorites, isLoading } = useFavorites();
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: "start",
     containScroll: "trimSnaps",
@@ -24,6 +24,14 @@ const FavoritesPage = () => {
     if (emblaApi) emblaApi.scrollNext();
   }, [emblaApi]);
 
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
   return (
     <main className="container min-h-screen mx-auto px-4 py-12">
       <div className="max-w-6xl mx-auto">
@@ -31,7 +39,7 @@ const FavoritesPage = () => {
           {t("favorites")}
         </h1>
         <div className="flex flex-col justify-center">
-          {favorites.length > 0 ? (
+          {favorites && favorites.length > 0 ? (
             <div className="relative">
               {/* Mobile Grid View */}
               <div className="grid grid-cols-1 gap-6 sm:hidden">

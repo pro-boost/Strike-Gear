@@ -9,14 +9,18 @@ import {
   addToFavorites as addToFavoritesDB,
   removeFromFavorites as removeFromFavoritesDB,
 } from "@/services/userDataService";
+import { useAuth } from "../hooks/useAuth";
+import { convertToCamelCase } from "../utils/caseConverter";
 
 interface FavoritesContextType {
-  items: Product[];
+  favorites: Product[];
+  isLoading: boolean;
   addToFavorites: (product: Product) => Promise<void>;
   removeFromFavorites: (productId: string) => Promise<void>;
   isFavorite: (productId: string) => boolean;
-  isLoading: boolean;
 }
+
+const LOCAL_STORAGE_FAVORITES_KEY = "desert_gear_favorites";
 
 const FavoritesContext = createContext<FavoritesContextType | undefined>(
   undefined
@@ -25,29 +29,60 @@ const FavoritesContext = createContext<FavoritesContextType | undefined>(
 export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { user } = useUser();
+  const { user, isInitialized } = useAuth();
+  const { getClient } = useSupabase();
   const { t } = useLanguage();
-  const { getClient, isInitialized } = useSupabase();
-  const [items, setItems] = useState<Product[]>([]);
+  const [favorites, setFavorites] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load favorites from database when user changes
+  // Load favorites from appropriate source when user changes
   useEffect(() => {
     const loadFavorites = async () => {
-      if (!user || !isInitialized) {
-        setItems([]);
-        setIsLoading(false);
-        return;
-      }
-
+      setIsLoading(true);
       try {
-        setIsLoading(true);
-        const client = await getClient();
-        const favorites = await getUserFavorites(client, user.id);
-        setItems(favorites);
+        if (user && isInitialized) {
+          // Load from database for signed-in users
+          const client = await getClient();
+          const favorites = await getUserFavorites(client);
+          setFavorites(favorites);
+        } else {
+          // Load from localStorage for non-signed-in users
+          const savedFavorites = localStorage.getItem(
+            LOCAL_STORAGE_FAVORITES_KEY
+          );
+          if (savedFavorites) {
+            const favoriteIds = JSON.parse(savedFavorites);
+            // Fetch product details for each favorite
+            const favoritesWithDetails = await Promise.all(
+              favoriteIds.map(async (productId: string) => {
+                const client = await getClient();
+                const { data: product, error } = await client
+                  .from("products")
+                  .select("*")
+                  .eq("id", productId)
+                  .single();
+
+                if (error) {
+                  console.error(`Error fetching product ${productId}:`, error);
+                  return null;
+                }
+
+                return convertToCamelCase(product);
+              })
+            );
+            setFavorites(
+              favoritesWithDetails.filter(
+                (item): item is NonNullable<typeof item> => item !== null
+              )
+            );
+          } else {
+            setFavorites([]);
+          }
+        }
       } catch (error) {
         console.error("Error loading favorites:", error);
         toast.error(t("errorLoadingFavorites"));
+        setFavorites([]);
       } finally {
         setIsLoading(false);
       }
@@ -56,21 +91,32 @@ export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({
     loadFavorites();
   }, [user, isInitialized, getClient, t]);
 
-  const addToFavorites = async (product: Product) => {
-    if (!user) {
-      toast.error(t("pleaseSignIn"));
-      return;
+  // Save favorites to localStorage when they change for non-signed-in users
+  useEffect(() => {
+    if (!user && !isLoading) {
+      const favoritesToSave = favorites.map((product) => product.id);
+      localStorage.setItem(
+        LOCAL_STORAGE_FAVORITES_KEY,
+        JSON.stringify(favoritesToSave)
+      );
     }
+  }, [favorites, user, isLoading]);
 
+  const addToFavorites = async (product: Product) => {
     try {
-      const client = await getClient();
-      await addToFavoritesDB(client, product.id);
-      setItems((prev) => {
-        if (!prev.find((item) => item.id === product.id)) {
-          toast.success(t("addedToFavorites"));
-          return [...prev, product];
+      if (user) {
+        // For signed-in users, save to database
+        const client = await getClient();
+        await addToFavoritesDB(client, product.id);
+      }
+
+      // Update state for both signed-in and non-signed-in users
+      setFavorites((prev) => {
+        if (prev.some((fav) => fav.id === product.id)) {
+          return prev;
         }
-        return prev;
+        toast.success(t("addedToFavorites"));
+        return [...prev, product];
       });
     } catch (error) {
       console.error("Error adding to favorites:", error);
@@ -79,20 +125,18 @@ export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const removeFromFavorites = async (productId: string) => {
-    if (!user) {
-      toast.error(t("pleaseSignIn"));
-      return;
-    }
-
     try {
-      const client = await getClient();
-      await removeFromFavoritesDB(client, productId);
-      setItems((prev) => {
-        const product = prev.find((item) => item.id === productId);
-        if (product) {
-          toast.success(t("removedFromFavorites"));
-        }
-        return prev.filter((item) => item.id !== productId);
+      if (user) {
+        // For signed-in users, remove from database
+        const client = await getClient();
+        await removeFromFavoritesDB(client, productId);
+      }
+
+      // Update state for both signed-in and non-signed-in users
+      setFavorites((prev) => {
+        const newFavorites = prev.filter((fav) => fav.id !== productId);
+        toast.success(t("removedFromFavorites"));
+        return newFavorites;
       });
     } catch (error) {
       console.error("Error removing from favorites:", error);
@@ -101,17 +145,17 @@ export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const isFavorite = (productId: string) => {
-    return items.some((item) => item.id === productId);
+    return favorites.some((fav) => fav.id === productId);
   };
 
   return (
     <FavoritesContext.Provider
       value={{
-        items,
+        favorites,
+        isLoading,
         addToFavorites,
         removeFromFavorites,
         isFavorite,
-        isLoading,
       }}
     >
       {children}

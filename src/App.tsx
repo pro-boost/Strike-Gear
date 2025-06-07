@@ -31,27 +31,32 @@ const ClerkLoadingFallback = () => (
   </div>
 );
 
+// Root layout component that includes all providers
+const RootLayout = () => {
+  return (
+    <CartProvider>
+      <FavoritesProvider>
+        <div className="min-h-screen flex flex-col">
+          <ScrollToTop />
+          <Navbar />
+          <main className="flex-grow">
+            <Suspense fallback={<ClerkLoadingFallback />}>
+              <Outlet />
+            </Suspense>
+          </main>
+          <Footer />
+          <Toaster />
+        </div>
+      </FavoritesProvider>
+    </CartProvider>
+  );
+};
+
 // Create router with future flags
 const router = createBrowserRouter(
   [
     {
-      element: (
-        <CartProvider>
-          <FavoritesProvider>
-            <div className="min-h-screen flex flex-col">
-              <ScrollToTop />
-              <Navbar />
-              <main className="flex-grow">
-                <Suspense fallback={<ClerkLoadingFallback />}>
-                  <Outlet />
-                </Suspense>
-              </main>
-              <Footer />
-              <Toaster />
-            </div>
-          </FavoritesProvider>
-        </CartProvider>
-      ),
+      element: <RootLayout />,
       children: routes,
     },
   ],
