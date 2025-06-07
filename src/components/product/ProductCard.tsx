@@ -189,7 +189,6 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, delay = 0 }) => {
           <Button
             className="flex-1"
             onClick={() => navigate(`/products/${product.id}`)}
-            disabled={!product.inStock}
           >
             <ShoppingBag className="w-4 h-4 mr-2" />
             {t("seeProduct")}

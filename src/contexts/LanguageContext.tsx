@@ -1218,6 +1218,22 @@ const translations: Translations = {
     fr: "Demander via WhatsApp",
     ar: "الاستفسار عبر واتساب",
   },
+  categoryAdded: {
+    fr: "Catégorie Ajoutée avec Succès",
+    ar: "تمت إضافة الفئة بنجاح",
+  },
+  saving: {
+    fr: "Enregistrement...",
+    ar: "جاري الحفظ...",
+  },
+  storeLocation: {
+    fr: "Emplacement du Magasin",
+    ar: "موقع المتجر",
+  },
+  errorLoadingFavorites: {
+    fr: "Erreur lors du chargement des favoris",
+    ar: "حدث خطأ أثناء تحميل المفضلة",
+  },
 };
 
 interface LanguageContextType {
