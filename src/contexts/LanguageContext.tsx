@@ -1234,6 +1234,18 @@ const translations: Translations = {
     fr: "Erreur lors du chargement des favoris",
     ar: "حدث خطأ أثناء تحميل المفضلة",
   },
+  uploadingImages: {
+    fr: "Téléchargement des images en cours...",
+    ar: "جاري تحميل الصور...",
+  },
+  processingImages: {
+    fr: "Traitement des images en cours...",
+    ar: "جاري معالجة الصور...",
+  },
+  errorProcessingImage: {
+    fr: "Erreur lors du traitement de l'image",
+    ar: "حدث خطأ أثناء معالجة الصورة",
+  },
 };
 
 interface LanguageContextType {

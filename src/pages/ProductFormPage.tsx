@@ -106,6 +106,12 @@ const ProductFormPage: React.FC<ProductFormPageProps> = ({
   const { isAdmin, isLoaded } = useAdmin();
   const isEditing = !!productId;
 
+  // Add a form key to prevent remounts
+  const formKey = React.useMemo(
+    () => `product-form-${productId || "new"}`,
+    [productId]
+  );
+
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState<ProductFormData>({
     name: "",
@@ -120,43 +126,87 @@ const ProductFormPage: React.FC<ProductFormPageProps> = ({
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
 
-  useEffect(() => {
-    const loadData = async () => {
-      if (!isAdmin || !isInitialized) return;
+  // Memoize the image files to prevent unnecessary re-renders
+  const imageFiles = React.useMemo(
+    () =>
+      formData.images.map((src, index) => ({
+        id: `existing-${index}-${src.substring(0, 8)}`,
+        src,
+        name: `Image ${index + 1}`,
+        size: 0,
+      })),
+    [formData.images]
+  );
 
-      try {
-        setLoading(true);
-        const client = await getClient();
+  // Memoize the image change handler
+  const handleImageChange = React.useCallback(
+    (
+      newImages: Array<{ id: string; src: string; name: string; size: number }>
+    ) => {
+      console.log(
+        "Parent: Image change handler called with",
+        newImages.length,
+        "images"
+      );
+      // Use functional update to ensure we're working with the latest state
+      setFormData((prev) => {
+        const newFormData = {
+          ...prev,
+          images: newImages.map((img) => img.src),
+        };
+        console.log("Parent: Updated form data with images:", {
+          previousCount: prev.images.length,
+          newCount: newFormData.images.length,
+        });
+        return newFormData;
+      });
+    },
+    [] // Empty dependency array since we're using functional updates
+  );
 
-        // Load categories
-        const categoriesData = await getCategories(client);
-        if (!categoriesData) {
-          throw new Error("Failed to load categories");
-        }
-        setCategories(categoriesData);
+  // Memoize the loadData function
+  const loadData = React.useCallback(async () => {
+    if (!isAdmin || !isInitialized) return;
 
-        // If editing, load product data
-        if (productId) {
-          const product = await getProductById(client, productId);
-          if (product) {
-            setFormData(productToFormData(product));
-            setSelectedSizes(product.sizes);
-          } else {
-            toast.error(t("productNotFound"));
-            onClose();
-          }
-        }
-      } catch (error) {
-        console.error("Error loading data:", error);
-        toast.error(t("errorLoadingData"));
-        onClose();
-      } finally {
-        setLoading(false);
+    try {
+      setLoading(true);
+      const client = await getClient();
+
+      // Load categories
+      const categoriesData = await getCategories(client);
+      if (!categoriesData) {
+        throw new Error("Failed to load categories");
       }
-    };
+      setCategories(categoriesData);
 
-    loadData();
+      // If editing, load product data
+      if (productId) {
+        const product = await getProductById(client, productId);
+        if (product) {
+          const newFormData = productToFormData(product);
+          console.log("Parent: Loading product data:", {
+            imagesCount: newFormData.images.length,
+          });
+          setFormData(newFormData);
+          setSelectedSizes(product.sizes);
+        } else {
+          toast.error(t("productNotFound"));
+          onClose();
+        }
+      }
+    } catch (error) {
+      console.error("Error loading data:", error);
+      toast.error(t("errorLoadingData"));
+      onClose();
+    } finally {
+      setLoading(false);
+    }
   }, [getClient, isAdmin, isInitialized, productId, onClose, t]);
+
+  // Load data only once on mount
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -209,13 +259,6 @@ const ProductFormPage: React.FC<ProductFormPageProps> = ({
 
       return newSizes;
     });
-  };
-
-  const handleImageChange = (newImages: Array<{ src: string }>) => {
-    setFormData((prev) => ({
-      ...prev,
-      images: newImages.map((img) => img.src),
-    }));
   };
 
   const handleImageReorder = (result: DropResult) => {
@@ -328,7 +371,7 @@ const ProductFormPage: React.FC<ProductFormPageProps> = ({
         </div>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form key={formKey} onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label htmlFor="name">{t("productName")}</Label>
@@ -423,14 +466,10 @@ const ProductFormPage: React.FC<ProductFormPageProps> = ({
             <Label>{t("images")}</Label>
             <div className="card-section p-4">
               <ImageDropzone
+                key={`image-dropzone-${formData.images.length}`}
+                initialImages={imageFiles}
                 onImagesChange={handleImageChange}
-                initialImages={formData.images.map((src, index) => ({
-                  id: `existing-${index}`,
-                  src,
-                  name: `Image ${index + 1}`,
-                  size: 0,
-                }))}
-                maxImages={5}
+                maxImages={10}
                 maxSizeMB={5}
               />
             </div>
@@ -471,4 +510,8 @@ const ProductFormPage: React.FC<ProductFormPageProps> = ({
   );
 };
 
-export default ProductFormPage;
+// Memoize the entire component
+export default React.memo(ProductFormPage, (prevProps, nextProps) => {
+  // Only re-render if productId changes
+  return prevProps.productId === nextProps.productId;
+});
