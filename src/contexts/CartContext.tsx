@@ -5,7 +5,8 @@ import React, {
   useEffect,
   ReactNode,
 } from "react";
-import { useUser } from "@clerk/clerk-react";
+import { useAuth } from "../hooks/useAuth";
+import { convertToCamelCase } from "../utils/caseConverter";
 import { Product } from "@/types/product";
 import { toast } from "@/components/ui/sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -22,7 +23,7 @@ import {
 export interface CartItem {
   product: Product;
   quantity: number;
-  selectedSize: string;
+  selectedSize?: string;
 }
 
 interface CartContextType {
@@ -30,7 +31,7 @@ interface CartContextType {
   addToCart: (
     product: Product,
     quantity: number,
-    size: string
+    size?: string
   ) => Promise<void>;
   updateQuantity: (
     productId: string,
@@ -45,32 +46,71 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+const LOCAL_STORAGE_CART_KEY = "desert_gear_cart";
+
 export const CartProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const { user } = useUser();
+  const { user, isInitialized } = useAuth();
+  const { getClient } = useSupabase();
   const { t } = useLanguage();
-  const { getClient, isInitialized } = useSupabase();
   const [items, setItems] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load cart from database when user changes
+  // Load cart from appropriate source when user changes
   useEffect(() => {
     const loadCart = async () => {
-      if (!user || !isInitialized) {
-        setItems([]);
-        setIsLoading(false);
-        return;
-      }
-
+      setIsLoading(true);
       try {
-        setIsLoading(true);
-        const client = await getClient();
-        const cartItems = await getUserCartItems(client);
-        setItems(cartItems);
+        if (user && isInitialized) {
+          // Load from database for signed-in users
+          const client = await getClient();
+          const cartItems = await getUserCartItems(client);
+          setItems(cartItems);
+        } else {
+          // Load from localStorage for non-signed-in users
+          const savedCart = localStorage.getItem(LOCAL_STORAGE_CART_KEY);
+          if (savedCart) {
+            const cartData = JSON.parse(savedCart);
+            // Fetch product details for each cart item
+            const cartItemsWithDetails = await Promise.all(
+              cartData.map(
+                async (item: { productId: string; quantity: number }) => {
+                  const client = await getClient();
+                  const { data: product, error } = await client
+                    .from("products")
+                    .select("*")
+                    .eq("id", item.productId)
+                    .single();
+
+                  if (error) {
+                    console.error(
+                      `Error fetching product ${item.productId}:`,
+                      error
+                    );
+                    return null;
+                  }
+
+                  return {
+                    product: convertToCamelCase(product),
+                    quantity: item.quantity,
+                  };
+                }
+              )
+            );
+            setItems(
+              cartItemsWithDetails.filter(
+                (item): item is NonNullable<typeof item> => item !== null
+              )
+            );
+          } else {
+            setItems([]);
+          }
+        }
       } catch (error) {
         console.error("Error loading cart:", error);
         toast.error(t("errorLoadingCart"));
+        setItems([]);
       } finally {
         setIsLoading(false);
       }
@@ -79,35 +119,43 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({
     loadCart();
   }, [user, isInitialized, getClient, t]);
 
+  // Save cart to localStorage when it changes for non-signed-in users
+  useEffect(() => {
+    if (!user && !isLoading) {
+      const cartToSave = items.map((item) => ({
+        productId: item.product.id,
+        quantity: item.quantity,
+      }));
+      localStorage.setItem(LOCAL_STORAGE_CART_KEY, JSON.stringify(cartToSave));
+    }
+  }, [items, user, isLoading]);
+
   const addToCart = async (
     product: Product,
-    quantity: number,
-    size: string
+    quantity: number = 1,
+    size?: string
   ) => {
-    if (!user) {
-      toast.error(t("pleaseSignIn"));
-      return;
-    }
-
     try {
-      const client = await getClient();
-      await addToCartDB(client, product.id, quantity, size);
+      if (user) {
+        // For signed-in users, save to database
+        const client = await getClient();
+        await addToCartDB(client, product.id, quantity, size || "");
+      }
+
+      // Update state for both signed-in and non-signed-in users
       setItems((prev) => {
         const existingItem = prev.find(
           (item) => item.product.id === product.id && item.selectedSize === size
         );
-
         if (existingItem) {
-          const newQuantity = existingItem.quantity + quantity;
-          const updatedItems = prev.map((item) =>
+          const newItems = prev.map((item) =>
             item.product.id === product.id && item.selectedSize === size
-              ? { ...item, quantity: newQuantity }
+              ? { ...item, quantity: item.quantity + quantity }
               : item
           );
-          toast.success(t("updatedCart"));
-          return updatedItems;
+          toast.success(t("cartUpdated"));
+          return newItems;
         }
-
         toast.success(t("addedToCart"));
         return [...prev, { product, quantity, selectedSize: size }];
       });
@@ -122,18 +170,22 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({
     quantity: number,
     size: string
   ) => {
-    if (!user) {
-      toast.error(t("pleaseSignIn"));
-      return;
-    }
-
     try {
-      const client = await getClient();
+      if (user) {
+        // For signed-in users, update database
+        const client = await getClient();
+        if (quantity <= 0) {
+          await removeItem(productId, size);
+          return;
+        }
+        await updateCartItemQuantityDB(client, productId, quantity, size);
+      }
+
+      // Update state for both signed-in and non-signed-in users
       if (quantity <= 0) {
         await removeItem(productId, size);
         return;
       }
-      await updateCartItemQuantityDB(client, productId, quantity, size);
       setItems((prev) =>
         prev.map((item) =>
           item.product.id === productId && item.selectedSize === size
@@ -148,14 +200,14 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   const removeItem = async (productId: string, size: string) => {
-    if (!user) {
-      toast.error(t("pleaseSignIn"));
-      return;
-    }
-
     try {
-      const client = await getClient();
-      await removeFromCartDB(client, productId, size);
+      if (user) {
+        // For signed-in users, remove from database
+        const client = await getClient();
+        await removeFromCartDB(client, productId, size);
+      }
+
+      // Update state for both signed-in and non-signed-in users
       setItems((prev) =>
         prev.filter(
           (item) =>
@@ -170,15 +222,16 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   const clearCart = async () => {
-    if (!user) {
-      toast.error(t("pleaseSignIn"));
-      return;
-    }
-
     try {
-      const client = await getClient();
-      await clearCartDB(client);
+      if (user) {
+        // For signed-in users, clear database
+        const client = await getClient();
+        await clearCartDB(client);
+      }
+
+      // Clear state and localStorage for both signed-in and non-signed-in users
       setItems([]);
+      localStorage.removeItem(LOCAL_STORAGE_CART_KEY);
       toast.success(t("cartCleared"));
     } catch (error) {
       console.error("Error clearing cart:", error);

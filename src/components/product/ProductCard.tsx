@@ -42,19 +42,12 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, delay = 0 }) => {
     product.discountPrice && product.discountPrice < product.price;
 
   const handleAddToCart = () => {
-    if (!isSignedIn) {
-      toast.error(t("pleaseSignIn"));
-      navigate("/sign-in");
-      return;
-    }
-
     if (!selectedSize && product.sizes && product.sizes.length > 0) {
       toast.error(t("selectSizeFirst"));
       return;
     }
 
     addToCart(product, 1, selectedSize);
-    toast.success(t("addedToCart"));
   };
 
   const handleWhatsAppInquiry = () => {
@@ -148,11 +141,6 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, delay = 0 }) => {
             )}
             onClick={(e) => {
               e.preventDefault();
-              if (!isSignedIn) {
-                toast.error(t("pleaseSignIn"));
-                navigate("/sign-in");
-                return;
-              }
               if (isFavorite(product.id)) {
                 removeFromFavorites(product.id);
                 toast.success(t("removedFromFavorites"));

@@ -36,15 +36,15 @@ import { AnimatePresence, motion } from "framer-motion";
 const Navbar = () => {
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
-  const { items: cartItems } = useCart();
-  const { items: favoriteItems } = useFavorites();
+  const { items: cartItems = [] } = useCart();
+  const { favorites: favoriteItems = [] } = useFavorites();
   const { user, isSignedIn } = useUser();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
 
-  const cartItemsCount = cartItems.length;
-  const favoriteItemsCount = favoriteItems.length;
+  const cartItemsCount = cartItems?.length ?? 0;
+  const favoriteItemsCount = favoriteItems?.length ?? 0;
 
   const toggleMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);

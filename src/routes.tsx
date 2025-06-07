@@ -34,14 +34,21 @@ const RouteLoadingFallback = () => (
 const ProtectedRoute = ({
   children,
   adminOnly = false,
+  requireAuth = true,
 }: {
   children: React.ReactNode;
   adminOnly?: boolean;
+  requireAuth?: boolean;
 }) => {
   const { user, isLoaded } = useUser();
 
   if (!isLoaded) {
     return <RouteLoadingFallback />;
+  }
+
+  // If auth is not required, render children regardless of auth state
+  if (!requireAuth) {
+    return <>{children}</>;
   }
 
   if (!user) {
@@ -104,17 +111,17 @@ export const routes: RouteObject[] = [
   {
     path: "/cart",
     element: (
-      <SignedIn>
+      <ProtectedRoute requireAuth={false}>
         <CartPage />
-      </SignedIn>
+      </ProtectedRoute>
     ),
   },
   {
     path: "/favorites",
     element: (
-      <SignedIn>
+      <ProtectedRoute requireAuth={false}>
         <FavoritesPage />
-      </SignedIn>
+      </ProtectedRoute>
     ),
   },
   {
