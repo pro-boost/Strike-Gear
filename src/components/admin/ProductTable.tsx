@@ -353,28 +353,156 @@ const ProductTable: React.FC<ProductTableProps> = ({
         const newIndex = items.findIndex((item) => item.id === over.id);
         const newItems = arrayMove(items, oldIndex, newIndex);
 
-        // Update positions in database
-        const updates = newItems.map((item, index) => ({
-          id: item.id,
-          position: index + 1,
-        }));
+        // Get the category ID from the first product (they're all in the same category)
+        const categoryId = newItems[0].categoryId;
+
+        // Filter items to only include those from the current category
+        const categoryItems = newItems.filter(
+          (item) => item.categoryId === categoryId
+        );
+
+        // Create array of product IDs in their new order, only for products in this category
+        const orderedIds = categoryItems.map((item) => item.id);
+
+        // Debug logging for category validation
+        console.log("Category Validation Debug:", {
+          categoryId,
+          totalItems: newItems.length,
+          categoryItemsCount: categoryItems.length,
+          items: newItems.map((item) => ({
+            id: item.id,
+            name: item.name,
+            categoryId: item.categoryId,
+            isInCategory: item.categoryId === categoryId,
+          })),
+        });
+
+        // Validate and filter IDs
+        const validIds = orderedIds.filter(
+          (id) => id && typeof id === "string" && id.length === 36
+        );
+
+        // Debug logging for ID validation
+        console.log("ID Validation Debug:", {
+          originalCount: orderedIds.length,
+          validCount: validIds.length,
+          allIds: orderedIds.map((id, index) => ({
+            index,
+            id,
+            type: typeof id,
+            length: id?.length,
+            isValid: id && typeof id === "string" && id.length === 36,
+            product: categoryItems[index]
+              ? {
+                  name: categoryItems[index].name,
+                  categoryId: categoryItems[index].categoryId,
+                }
+              : null,
+          })),
+        });
+
+        if (validIds.length === 0) {
+          console.error("No valid product IDs found in reorder operation");
+          toast.error(t("invalidProductIds"));
+          return items; // Don't update the state
+        }
+
+        if (validIds.length !== orderedIds.length) {
+          console.warn("Some product IDs were invalid and filtered out:", {
+            original: orderedIds,
+            valid: validIds,
+            filtered: orderedIds.filter((id) => !validIds.includes(id)),
+          });
+        }
+
+        // If we filtered out any items, show a warning
+        if (categoryItems.length !== newItems.length) {
+          console.warn(
+            "Some items were filtered out due to category mismatch:",
+            {
+              totalItems: newItems.length,
+              categoryItems: categoryItems.length,
+              filtered: newItems
+                .filter((item) => item.categoryId !== categoryId)
+                .map((item) => ({
+                  id: item.id,
+                  name: item.name,
+                  categoryId: item.categoryId,
+                })),
+            }
+          );
+          toast.warning(t("someProductsSkipped"));
+        }
 
         // Optimistically update UI
         setIsUpdating(true);
         getClient().then(async (client) => {
-          const success = await updateProductPositions(client, updates);
-          if (!success) {
-            // Revert on failure
+          try {
+            console.log("Calling reorder_category_products with:", {
+              p_category_id: categoryId,
+              ordered_product_ids: validIds,
+              categoryIdType: typeof categoryId,
+              idsCount: validIds.length,
+              expectedProducts: [
+                "ba20cce9-a83c-4035-b994-635862fcddba", // STRIKE FORCE RC 8.0
+                "5787bbb7-70a9-466f-9e85-e0915d625d57", // CENTURION PLUS 8.0
+                "9ab1edd7-0043-4b4f-80ec-a5837ede6029", // LYNX PLUS 8.0
+                "2a72d360-77dc-43b1-876a-71c56a16dfe1", // CLASSIC
+                "809b20d3-03c6-4661-a1ce-161091df4551", // CENTURION 8.0 SZ
+              ],
+            });
+
+            const { data, error } = await client.rpc(
+              "reorder_category_products",
+              {
+                p_category_id: categoryId,
+                ordered_product_ids: validIds,
+              }
+            );
+
+            console.log("Reorder response:", {
+              success: data?.success,
+              error: error
+                ? {
+                    message: error.message,
+                    code: error.code,
+                    details: error.details,
+                  }
+                : null,
+              data: data
+                ? {
+                    steps: data.steps,
+                    current_state: data.current_state,
+                  }
+                : null,
+            });
+
+            if (error) {
+              // Revert on failure
+              setItems(items);
+              toast.error(t("failedToUpdateOrder"));
+              console.error("Error reordering products:", error);
+            } else if (data?.success) {
+              toast.success(t("orderUpdated"));
+              onReorder(validIds);
+            } else {
+              // Handle case where operation completed but wasn't successful
+              setItems(items);
+              toast.error(data?.error?.message || t("failedToUpdateOrder"));
+              console.error("Reorder failed:", data?.error);
+            }
+          } catch (err) {
+            // Handle any unexpected errors
             setItems(items);
             toast.error(t("failedToUpdateOrder"));
-          } else {
-            toast.success(t("orderUpdated"));
-            onReorder(newItems.map((item) => item.id));
+            console.error("Unexpected error during reorder:", err);
+          } finally {
+            setIsUpdating(false);
           }
-          setIsUpdating(false);
         });
 
-        return newItems;
+        // Return the filtered items to maintain UI consistency
+        return categoryItems;
       });
     }
   };
