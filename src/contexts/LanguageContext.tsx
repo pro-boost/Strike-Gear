@@ -1246,6 +1246,10 @@ const translations: Translations = {
     fr: "Erreur lors du traitement de l'image",
     ar: "حدث خطأ أثناء معالجة الصورة",
   },
+  productDeleted: {
+    fr: "Produit supprimé avec succès",
+    ar: "تم حذف المنتج بنجاح",
+  },
 };
 
 interface LanguageContextType {

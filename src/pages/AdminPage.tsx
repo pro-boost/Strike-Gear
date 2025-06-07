@@ -87,7 +87,7 @@ const AdminPage: React.FC = () => {
         setProducts((prevProducts) =>
           prevProducts.filter((p) => p.id !== productId)
         );
-        toast.success("Product deleted successfully");
+        toast.success(t("productDeleted"));
       }
     } catch (error) {
       console.error("Error deleting product:", error);
