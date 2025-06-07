@@ -15,7 +15,7 @@ const HeroImage = () => {
         className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
           isLoaded ? "opacity-100" : "opacity-0"
         }`}
-        fetchPriority="high"
+        fetchpriority="high"
         loading="eager"
         onLoad={() => setIsLoaded(true)}
         style={{

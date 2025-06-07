@@ -115,7 +115,6 @@ export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({
         if (prev.some((fav) => fav.id === product.id)) {
           return prev;
         }
-        toast.success(t("addedToFavorites"));
         return [...prev, product];
       });
     } catch (error) {
@@ -134,9 +133,7 @@ export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // Update state for both signed-in and non-signed-in users
       setFavorites((prev) => {
-        const newFavorites = prev.filter((fav) => fav.id !== productId);
-        toast.success(t("removedFromFavorites"));
-        return newFavorites;
+        return prev.filter((fav) => fav.id !== productId);
       });
     } catch (error) {
       console.error("Error removing from favorites:", error);

@@ -1,21 +1,13 @@
-import { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@/integrations/supabase/types';
+import { SupabaseClient, PostgrestError } from '@supabase/supabase-js';
+import { Database } from '@/integrations/supabase/types';
 import { Product } from '@/types/product';
 import { toast } from '@/components/ui/sonner';
 
 // Define the database product type
-type DatabaseProduct = {
-  id: string;
-  name: string;
-  description_fr: string;
-  description_ar: string;
-  price: number;
-  discount_price: number | null;
-  category_id: string;
-  images: string[];
-  sizes: string[];
-  created_at: string;
-  updated_at: string;
+type DatabaseProduct = Database['public']['Tables']['products']['Row'];
+
+type ProductWithSizes = Database['public']['Tables']['products']['Row'] & {
+  product_sizes: Array<{ size: string }>;
 };
 
 // Helper function to convert snake_case to camelCase
@@ -61,12 +53,18 @@ export const getUserFavorites = async (
           .eq('id', favorite.product_id)
           .single();
 
-        if (productError) {
+        if (productError || !product) {
           console.error(`Error fetching product ${favorite.product_id}:`, productError);
-          throw productError;
+          throw productError || new Error('Product not found');
         }
 
-        return convertToCamelCase(product);
+        // Convert to camelCase and set default values
+        const convertedProduct = convertToCamelCase(product);
+        return {
+          ...convertedProduct,
+          sizes: [], // We'll handle sizes separately if needed
+          inStock: true // Default to true since we can't check sizes
+        };
       })
     );
 

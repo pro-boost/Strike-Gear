@@ -22,6 +22,7 @@ const logClientCreation = (type: string) => {
 
 // Cache for current token
 let currentToken: string | null = null;
+let tokenPromise: Promise<string | null> | null = null;
 
 // Custom fetch function that adds auth header
 const customFetch = async (url: RequestInfo, options?: RequestInit) => {
@@ -79,15 +80,27 @@ console.log('Base client auth methods overridden');
 
 // Function to get a client with auth headers
 export const getClient = async (token?: string | null): Promise<SupabaseClient<Database>> => {
-  console.log('getClient called with token:', token ? 'present' : 'absent');
-  
-  if (token !== currentToken) {
-    console.log(token ? 'Updating token' : 'Clearing token');
-    currentToken = token;
-  } else {
-    console.log('Token unchanged');
+  if (token === currentToken) {
+    return supabase;
   }
-  
+
+  // If there's an ongoing token update, wait for it
+  if (tokenPromise) {
+    await tokenPromise;
+    return supabase;
+  }
+
+  // Start a new token update
+  tokenPromise = (async () => {
+    try {
+      currentToken = token;
+      return token;
+    } finally {
+      tokenPromise = null;
+    }
+  })();
+
+  await tokenPromise;
   return supabase;
 };
 
