@@ -74,7 +74,7 @@ ${t("subtotalLabel")}: ${item.subtotal.toFixed(2)} ${t("currencyLabel")}
 
     // Encode the message for WhatsApp URL
     const encodedMessage = encodeURIComponent(message);
-    const whatsappNumber = "212661880323";
+    const whatsappNumber = "212617828917";
     const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
 
     // Open WhatsApp in new tab
