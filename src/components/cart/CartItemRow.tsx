@@ -35,7 +35,7 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({ item }) => {
           <img
             src={item.product.images[0]}
             alt={item.product.name}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
           />
         </Link>
         <div className="flex-grow min-w-0">
