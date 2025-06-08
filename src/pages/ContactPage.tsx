@@ -60,7 +60,7 @@ const ContactPage = () => {
     // Create WhatsApp message
     const whatsappMessage = `New Contact Form Submission:\n\nName: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nSubject: ${formData.subject}\nMessage: ${formData.message}`;
     const encodedMessage = encodeURIComponent(whatsappMessage);
-    const whatsappUrl = `https://wa.me/212661880323?text=${encodedMessage}`;
+    const whatsappUrl = `https://wa.me/212617828917?text=${encodedMessage}`;
 
     // Open WhatsApp in new tab
     window.open(whatsappUrl, "_blank");

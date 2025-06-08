@@ -65,7 +65,7 @@ const ProductActions: React.FC<ProductActionsProps> = ({
       .join("\n");
 
     const encodedMessage = encodeURIComponent(message);
-    const whatsappNumber = "212661880323";
+    const whatsappNumber = "212617828917";
     const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
 
     window.open(whatsappUrl, "_blank");
