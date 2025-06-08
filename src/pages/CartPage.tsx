@@ -175,9 +175,9 @@ ${t("subtotalLabel")}: ${item.subtotal.toFixed(2)} ${t("currencyLabel")}
                   <div className="text-center">
                     <Button
                       asChild
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      className="text-muted-foreground hover:text-foreground"
+                      className="border-2 hover:border-foreground/50 bg-background hover:bg-muted/50 text-foreground font-medium transition-colors duration-200 w-full md:w-auto"
                     >
                       <Link to="/products">{t("continueShop")}</Link>
                     </Button>

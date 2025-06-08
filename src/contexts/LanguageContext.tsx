@@ -1258,6 +1258,26 @@ const translations: Translations = {
     fr: "Se déconnecter",
     ar: "تسجيل الخروج",
   },
+  mobileMenu: {
+    fr: "Menu mobile",
+    ar: "القائمة المتنقلة",
+  },
+  mobileNavigation: {
+    fr: "Navigation mobile",
+    ar: "التنقل المتنقل",
+  },
+  mobileTheme: {
+    fr: "Thème mobile",
+    ar: "المظهر المتنقل",
+  },
+  mobileLanguage: {
+    fr: "Langue mobile",
+    ar: "اللغة المتنقلة",
+  },
+  mobileUserMenu: {
+    fr: "Menu utilisateur mobile",
+    ar: "قائمة المستخدم المتنقلة",
+  },
 };
 
 interface LanguageContextType {
