@@ -64,7 +64,7 @@ const AdminPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [getClient, isAdmin, isInitialized, navigate, t]);
+  }, [getClient, isAdmin, isInitialized, t]);
 
   useEffect(() => {
     if (isAdminLoaded && !isAdmin) {
