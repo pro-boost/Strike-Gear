@@ -112,16 +112,8 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
   return (
     <Card className="card-section">
       <CardHeader>
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleCancel}
-            className="shrink-0"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
+        <div className="flex flex-col md:flex-row justify-between items-center md:items-center gap-4">
+          <div className="space-y-4 text-center md:text-start w-full">
             <CardTitle>
               {editingCategory ? t("editCategory") : t("addCategory")}
             </CardTitle>
@@ -130,6 +122,17 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
                 ? t("editCategoryDescription")
                 : t("addCategoryDescription")}
             </CardDescription>
+          </div>
+          <div className="p-6 pb-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleCancel}
+              className="shrink-0"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {t("backToCategories")}
+            </Button>
           </div>
         </div>
       </CardHeader>
@@ -200,19 +203,15 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap md:justify-end gap-2">
             <Button
-              type="button"
-              variant="outline"
-              onClick={handleCancel}
+              type="submit"
+              className="w-full md:w-auto"
               disabled={isSubmitting}
             >
-              {t("cancel")}
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
-                <div className="flex items-center gap-2">
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                <div className="flex items-center gap-2 ">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent " />
                   {t("saving")}
                 </div>
               ) : (
@@ -221,6 +220,15 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
                   {editingCategory ? t("saveChanges") : t("addCategory")}
                 </>
               )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCancel}
+              disabled={isSubmitting}
+              className="w-full md:w-auto"
+            >
+              {t("cancel")}
             </Button>
           </div>
         </form>

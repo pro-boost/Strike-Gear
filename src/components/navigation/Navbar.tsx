@@ -319,7 +319,7 @@ const Navbar = () => {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem 
+                      <DropdownMenuItem
                         onSelect={() => {
                           setLanguage("fr");
                           setMobileMenuOpen(false);
@@ -327,7 +327,7 @@ const Navbar = () => {
                       >
                         Français {language === "fr" && "✓"}
                       </DropdownMenuItem>
-                      <DropdownMenuItem 
+                      <DropdownMenuItem
                         onSelect={() => {
                           setLanguage("ar");
                           setMobileMenuOpen(false);

@@ -351,7 +351,7 @@ const ProductFormPage: React.FC<ProductFormPageProps> = ({
   return (
     <Card className="card-section">
       <CardHeader>
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex flex-col md:flex-row justify-between items-center md:items-center gap-4">
           <div className="space-y-4 text-center md:text-start w-full">
             <CardTitle>
               {isEditing ? t("editProductDetails") : t("addProductDetails")}
@@ -495,13 +495,18 @@ const ProductFormPage: React.FC<ProductFormPageProps> = ({
             </div>
           </div>
 
-          <div className="flex justify-end gap-4">
-            <Button type="button" variant="outline" onClick={onClose}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" className="gap-2">
+          <div className="flex flex-wrap md:justify-end gap-4">
+            <Button type="submit" className="w-full md:w-auto gap-2">
               <Save size={16} />
               {isEditing ? t("saveChanges") : t("addProduct")}
+            </Button>
+            <Button
+              type="button"
+              className="w-full md:w-auto"
+              variant="outline"
+              onClick={onClose}
+            >
+              {t("cancel")}
             </Button>
           </div>
         </form>
