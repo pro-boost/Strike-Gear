@@ -1250,6 +1250,14 @@ const translations: Translations = {
     fr: "Produit supprimé avec succès",
     ar: "تم حذف المنتج بنجاح",
   },
+  signIn: {
+    fr: "Se connecter",
+    ar: "تسجيل الدخول",
+  },
+  signOut: {
+    fr: "Se déconnecter",
+    ar: "تسجيل الخروج",
+  },
 };
 
 interface LanguageContextType {

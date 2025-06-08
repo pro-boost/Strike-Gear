@@ -299,7 +299,10 @@ const Navbar = () => {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={toggleTheme}
+                    onClick={() => {
+                      toggleTheme();
+                      setMobileMenuOpen(false);
+                    }}
                     className="text-foreground hover:text-primary"
                   >
                     {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
@@ -316,10 +319,20 @@ const Navbar = () => {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setLanguage("fr")}>
+                      <DropdownMenuItem 
+                        onSelect={() => {
+                          setLanguage("fr");
+                          setMobileMenuOpen(false);
+                        }}
+                      >
                         Français {language === "fr" && "✓"}
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setLanguage("ar")}>
+                      <DropdownMenuItem 
+                        onSelect={() => {
+                          setLanguage("ar");
+                          setMobileMenuOpen(false);
+                        }}
+                      >
                         العربية {language === "ar" && "✓"}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
