@@ -7,21 +7,49 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Dependency directories
+node_modules/
+.pnpm/
+.yarn/
+
+# Build output
+dist/
+dist-ssr/
 *.local
+
 # Environment variables
 .env
-.env.*
+.env.*        # except .env.example
 !.env.example
-# Editor directories and files
-.vscode/*
+
+# Supabase (if you don't want to commit its config, remove if intentional)
+supabase/config.toml
+supabase/migrations/
+supabase/.temp/
+
+# Vite & TypeScript build artifacts
+*.tsbuildinfo
+
+# Editor settings
+.vscode/
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# Netlify cache
+.netlify/
+
+# Optional: backup and system files
+*.bak
+*.tmp
+~$*
