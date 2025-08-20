@@ -1,8 +1,8 @@
-# 🏜️ Desert Gear Boutique
+# 🏜️ Strike Gear
 
 ## 📘 Project Overview
 
-**Desert Gear Boutique** is a modern e-commerce platform tailored for outdoor enthusiasts. Built with cutting-edge technologies, it offers a seamless shopping experience with a focus on performance and scalability.
+**Strike Geare** is a modern e-commerce platform tailored for outdoor enthusiasts. Built with cutting-edge technologies, it offers a seamless shopping experience with a focus on performance and scalability.
 
 ## 🚀 Features
 
@@ -14,7 +14,7 @@
 ## 🧱 Project Structure
 
 ```
-desert-gear-boutique/
+Strike Gear/
 ├── public/                 # Static assets
 ├── src/                    # Source code
 │   ├── components/         # Reusable UI components
